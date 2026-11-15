@@ -16,6 +16,8 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
 FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive", for testing only
 DB, LIST_SIZE = "study.db", 5
+MIN_LISTEN_SEC = 20  # seconds a participant must listen to each song
+FIT_ITEM = "How well does this song fit what you wanted?"  # per-song rating, 1-5
 
 # ---------- song pool ----------
 POOL = pd.read_csv("song_pool_final.csv")
@@ -32,6 +34,16 @@ CELLS = {k: list(dict.fromkeys(g.track_id)) for k, g in POOL.groupby(["mood", "g
 GOALS = {}
 for (m, g) in CELLS:
     GOALS.setdefault(m, []).append(g)
+
+# Moods with no tag of their own in the dataset: they borrow tracks from existing mood categories.
+EXTRA_MOODS = {"numb": ["calm", "sad"]}
+for new_mood, sources in EXTRA_MOODS.items():
+    if not all(m in GOALS for m in sources):
+        continue  # skip if the pool lacks a source mood
+    shared = set.intersection(*[set(GOALS[m]) for m in sources])  # goals valid in every source mood
+    for g in shared:
+        CELLS[(new_mood, g)] = list(dict.fromkeys(t for m in sources for t in CELLS[(m, g)]))
+    GOALS[new_mood] = sorted(shared)
 GOAL_LABEL = {"relax": "Relax or unwind", "focus": "Focus or study",
               "pumped": "Get pumped up", "feel": "Feel something emotional"}
 MOODS = sorted(GOALS)
@@ -121,10 +133,14 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans
 main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
 h1{font-size:1.55rem;line-height:1.25;margin:0 0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.card.changed{border-color:#d98a00;box-shadow:inset 4px 0 0 #d98a00}
+.chg{background:#d98a00;color:#1a1200;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:10px}
 .card.out{opacity:.45}.card.liked{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
 button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 button:disabled{opacity:.4;cursor:default}
+button.on-like{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on-skip{background:#b5483a;border-color:#b5483a;color:#fff}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 audio{width:100%;margin:8px 0}.row{display:flex;gap:8px;flex-wrap:wrap}
 .likert{display:flex;gap:6px;margin:6px 0 2px}
@@ -215,48 +231,105 @@ document.querySelectorAll('input[name=mood]').forEach(r => r.addEventListener('c
 
 
 SONGS_JS = """
-const cond = __COND__; let list = __LIST__;
-const out = new Set(), liked = new Set(); const box = document.getElementById('songs');
+const cond = __COND__, MIN = __MIN__, ITEM = __ITEM__;
+let list = __LIST__;
+const st = {}, nodes = [];
+const box = document.getElementById('songs');
+function S(id) { return st[id] || (st[id] = {heard: 0, rating: null, liked: false, out: false}); }
 function post(url, data) {
   return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                     body: JSON.stringify(data), keepalive: true}).then(r => r.json());
+                     body: JSON.stringify(data), keepalive: true}).then(function (r) { return r.json(); });
 }
-function ev(type, id, detail) { post('/api/event', {type: type, track_id: id, detail: detail || ''}); }
-function render() {
-  box.innerHTML = '';
-  list.forEach(function (t, i) {
-    const d = document.createElement('div');
-    d.className = 'card' + (out.has(t.id) ? ' out' : '') + (liked.has(t.id) ? ' liked' : '');
-    d.innerHTML = '<b>Song ' + (i + 1) + '</b><audio controls preload="none"></audio>' +
-      '<div class="row"><button data-a="like">I like this</button><button data-a="skip">Not for me</button>' +
-      '<button class="primary" data-a="pick">Pick this song</button></div>' +
-      '<p class="mut">Audio not loading? <a href="' + t.url + '" target="_blank" rel="noopener" data-a="alt">Open it here</a></p>';
-    const au = d.querySelector('audio'); au.src = t.audio_url;
-    ['play', 'pause', 'ended'].forEach(function (e) {
-      au.addEventListener(e, function () {
-        if (e === 'play') document.querySelectorAll('audio').forEach(function (o) { if (o !== au) o.pause(); });
-        ev(e, t.id, au.currentTime.toFixed(1));
-      });
-    });
-    au.addEventListener('error', function () { ev('audio_error', t.id); });
-    d.querySelector('[data-a=alt]').addEventListener('click', function () { ev('jamendo_click', t.id); });
-    d.querySelector('[data-a=like]').addEventListener('click', function () {
-      liked.add(t.id); out.delete(t.id); ev('like', t.id); render();
-    });
-    d.querySelector('[data-a=skip]').addEventListener('click', function () {
-      post('/api/skip', {track_id: t.id}).then(function (r) {
-        if (r.new) { list[i] = r.new; } else { out.add(t.id); liked.delete(t.id); }
-        render();
-      });
-    });
-    const pick = d.querySelector('[data-a=pick]'); pick.disabled = out.has(t.id);
-    pick.addEventListener('click', function () {
-      post('/api/choose', {track_id: t.id}).then(function () { location.href = '/post'; });
-    });
-    box.appendChild(d);
+function ev(type, id, detail) { post('/api/event', {type: type, track_id: id, detail: String(detail === undefined ? '' : detail)}); }
+
+function buildCard(i, changed) {
+  const t = list[i], s = S(t.id), d = document.createElement('div');
+  d.className = 'card';
+  if (changed) d.classList.add('changed');
+  let scale = '';
+  for (let v = 1; v <= 5; v++) {
+    scale += '<label><input type="radio" name="rate-' + t.id + '" value="' + v + '">' + v + '</label>';
+  }
+  d.innerHTML = (changed ? '<div class="chg" role="status">This song changed based on your feedback. Play it to hear the new song.</div>' : '') +
+    '<b>Song ' + (i + 1) + '</b><audio controls preload="none"></audio><p class="mut prog"></p>' +
+    '<div class="rate" hidden><div>' + ITEM + '</div><div class="likert">' + scale + '</div>' +
+    '<div class="ends"><span>Not at all</span><span>Very well</span></div></div>' +
+    '<div class="row"><button data-a="like"></button><button data-a="skip"></button>' +
+    '<button class="primary" data-a="pick">Pick this song</button></div>' +
+    '<p class="mut">Audio not loading? <a href="' + t.url + '" target="_blank" rel="noopener">Open it here</a></p>';
+  const au = d.querySelector('audio'); au.src = t.audio_url;
+  let last = 0;
+  au.addEventListener('play', function () {
+    last = au.currentTime;
+    const b = d.querySelector('.chg');
+    if (b) b.textContent = 'This song changed based on your feedback.';
+    nodes.forEach(function (o) { const a = o.querySelector('audio'); if (a !== au) a.pause(); });
+    ev('play', t.id, au.currentTime.toFixed(1));
   });
+  au.addEventListener('pause', function () { ev('pause', t.id, au.currentTime.toFixed(1)); });
+  au.addEventListener('ended', function () { ev('ended', t.id, au.currentTime.toFixed(1)); });
+  au.addEventListener('seeked', function () { last = au.currentTime; });
+  au.addEventListener('timeupdate', function () {
+    const dt = au.currentTime - last;
+    if (dt > 0 && dt < 1.5 && !au.paused) s.heard += dt;
+    last = au.currentTime;
+    refresh();
+  });
+  au.addEventListener('error', function () { ev('audio_error', t.id); });
+  d.querySelectorAll('input[type=radio]').forEach(function (r) {
+    r.addEventListener('change', function () { s.rating = Number(r.value); ev('rate_fit', t.id, r.value); refresh(); });
+  });
+  d.querySelector('[data-a=like]').addEventListener('click', function () {
+    s.liked = !s.liked;
+    if (s.liked && s.out) { s.out = false; ev('unskip', t.id); }
+    ev(s.liked ? 'like' : 'unlike', t.id);
+    refresh();
+  });
+  d.querySelector('[data-a=skip]').addEventListener('click', function () {
+    if (s.out) { s.out = false; ev('unskip', t.id); refresh(); return; }
+    s.liked = false;
+    post('/api/skip', {track_id: t.id}).then(function (r) {
+      if (r.new) { replaceCard(i, r.new); } else { s.out = true; refresh(); }
+    });
+  });
+  d.querySelector('[data-a=pick]').addEventListener('click', function () {
+    if (!confirm('Pick Song ' + (i + 1) + '? You cannot change this later.')) return;
+    post('/api/choose', {track_id: t.id}).then(function () { location.href = '/post'; });
+  });
+  return d;
 }
-render();
+
+function replaceCard(i, newTrack) {
+  nodes[i].querySelector('audio').pause();
+  list[i] = newTrack;
+  const d = buildCard(i, true);
+  box.replaceChild(d, nodes[i]);
+  nodes[i] = d;
+  d.scrollIntoView({block: 'nearest'});
+  refresh();
+}
+
+function refresh() {
+  const ready = list.every(function (t) { const s = S(t.id); return s.heard >= MIN && s.rating !== null; });
+  nodes.forEach(function (d, i) {
+    const t = list[i], s = S(t.id), heard = s.heard >= MIN;
+    d.classList.toggle('out', s.out);
+    d.classList.toggle('liked', s.liked);
+    d.querySelector('.prog').textContent = !heard
+      ? 'Listen for at least ' + MIN + ' seconds (' + Math.floor(s.heard) + ' so far).'
+      : (s.rating === null ? 'Now rate how well it fits.' : '');
+    d.querySelector('.rate').hidden = !heard;
+    const lb = d.querySelector('[data-a=like]'), sb = d.querySelector('[data-a=skip]'), pb = d.querySelector('[data-a=pick]');
+    lb.disabled = !heard; sb.disabled = !heard;
+    lb.classList.toggle('on-like', s.liked); lb.textContent = s.liked ? 'Liked ✓' : 'I like this';
+    sb.classList.toggle('on-skip', s.out); sb.textContent = s.out ? 'Not for me ✓' : 'Not for me';
+    pb.disabled = !ready || s.out;
+  });
+  document.getElementById('hint').textContent = ready ? '' : 'Listen to and rate every song to unlock “Pick this song”.';
+}
+
+list.forEach(function (t, i) { const d = buildCard(i); nodes.push(d); box.appendChild(d); });
+refresh();
 """
 
 
@@ -267,10 +340,12 @@ def songs():
         return redirect("/pre" if p else "/")
     log(p["id"], "list_shown", detail=p["current_list"])
     lst = [pub(t) for t in json.loads(p["current_list"])]
-    js = SONGS_JS.replace("__COND__", json.dumps(p["cond"])).replace("__LIST__", json.dumps(lst))
+    js = (SONGS_JS.replace("__COND__", json.dumps(p["cond"])).replace("__LIST__", json.dumps(lst))
+          .replace("__MIN__", str(MIN_LISTEN_SEC)).replace("__ITEM__", json.dumps(FIT_ITEM)))
     return page(f"""<h1>Pick a song</h1>
-<p>Listen to as many as you like, then pick the one you would play. Use "Not for me" on songs you don't want.</p>
-<div id="songs"></div><script>{js}</script>""")
+<p>Listen to each song for at least {MIN_LISTEN_SEC} seconds and rate it. Mark songs you like or don’t want, then pick the one you would play.</p>
+<div id="songs"></div>
+<p id="hint" class="mut"></p><script>{js}</script>""")
 
 
 def _ctx():
@@ -283,7 +358,7 @@ def _ctx():
 @app.post("/api/event")
 def api_event():
     p, d = _ctx(), request.get_json(force=True)
-    if d.get("type") not in {"play", "pause", "ended", "like", "audio_error", "jamendo_click"}:
+    if d.get("type") not in {"play", "pause", "ended", "like", "unlike", "unskip", "rate_fit", "audio_error", "jamendo_click"}:
         abort(400)
     log(p["id"], d["type"], d.get("track_id"), str(d.get("detail", ""))[:50])
     return jsonify(ok=True)
@@ -299,10 +374,20 @@ def api_skip():
     if p["cond"] != "adaptive":
         return jsonify(new=None)
     with db() as c:
-        ev = c.execute("SELECT type, track_id FROM events WHERE pid=? AND type IN ('skip','like')",
-                       (p["id"],)).fetchall()
-    skipped = {e["track_id"] for e in ev if e["type"] == "skip"}
-    liked = {e["track_id"] for e in ev if e["type"] == "like"} - skipped
+        rows = c.execute("SELECT type, track_id FROM events WHERE pid=? AND type IN ('skip','like','unlike','unskip') "
+                         "ORDER BY rowid", (p["id"],)).fetchall()
+    skipped, liked = set(), set()
+    for e in rows:
+        t = e["track_id"]
+        if e["type"] == "like":
+            liked.add(t)
+        elif e["type"] == "unlike":
+            liked.discard(t)
+        elif e["type"] == "skip":
+            skipped.add(t)
+            liked.discard(t)
+        elif e["type"] == "unskip":
+            skipped.discard(t)
     new = replacement(p["mood"], p["goal"], set(lst), skipped, liked)
     if new is None:
         return jsonify(new=None)
