@@ -1,0 +1,23 @@
+:root{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b70;--line:#d4d4da;--acc:#2f5d8a;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#f0f0f2;--mut:#9a9aa2;--line:#34343a;--acc:#7fb0e0;--card:#1f1f23}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:1.55rem;line-height:1.25;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.card.changed{border-color:#d98a00;box-shadow:inset 4px 0 0 #d98a00}
+.chg{background:#d98a00;color:#1a1200;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:10px}
+.card.out{opacity:.45}.card.liked{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button.on-like{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on-skip{background:#b5483a;border-color:#b5483a;color:#fff}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+audio{width:100%;margin:8px 0}.row{display:flex;gap:8px;flex-wrap:wrap}
+.likert{display:flex;gap:6px;margin:6px 0 2px}
+.likert label{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 0;cursor:pointer;position:relative}
+.likert input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.likert label:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
+.likert label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem}
+.q{margin:22px 0}.opt{display:block;margin:6px 0}.mut{color:var(--mut);font-size:.9rem}

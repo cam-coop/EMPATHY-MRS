@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Music choice study</h1>
+<p>You will pick a song from a short list of 5. Before and after, you will answer a few quick questions
+about how easy the choice felt. It takes about 10 minutes.</p>
+<p class="mut">Taking part is voluntary and you can stop at any time without penalty. We record your mood and goal
+choices, your answers, and how you use the page (plays, skips, timing). We do not collect your name or other
+personal details. Data are anonymized and used only for this study. Contact: <b>[add researcher contact]</b></p>
+<form method="post" action="/start">
+  <label class="opt"><input type="checkbox" required> I have read this and agree to take part.</label>
+  <p><button class="primary">Start</button></p>
+</form>
+{% endblock %}

@@ -1,25 +1,25 @@
-"""Music choice study backend.
+"""Music choice study backend (logic only).
 
 Flow: consent -> pre questionnaire (mood, goal, baseline) -> 5 songs (static or adaptive)
       -> post questionnaire -> done.
-Needs song_pool_final.csv next to this file (optional "tags" column, "|" separated).
 Run:  pip install -r requirements.txt  &&  python app.py
 Export (researchers only):  /export/participants.csv  /export/answers.csv  /export/events.csv?token=ADMIN_TOKEN
 """
 import hashlib, json, os, random, sqlite3, time, uuid
 
 import pandas as pd
-from flask import Flask, Response, abort, jsonify, redirect, render_template_string, request, session
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session
 
-app = Flask(__name__)
+from questionnaire import FIT_ITEM, GOAL_LABEL, POST_ITEMS, PRE_ITEMS, SCALE_ENDS
+
+app = Flask(__name__)  
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
-FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive", for testing only
+FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive" for testing 
 DB, LIST_SIZE = "study.db", 5
 MIN_LISTEN_SEC = 20  # seconds a participant must listen to each song
-FIT_ITEM = "How well does this song fit what you wanted?"  # per-song rating, 1-5
 
-# ---------- song pool ----------
+# song pool
 POOL = pd.read_csv("song_pool_final.csv")
 if "tags" not in POOL:
     POOL["tags"] = ""
@@ -36,7 +36,7 @@ for (m, g) in CELLS:
     GOALS.setdefault(m, []).append(g)
 
 # Moods with no tag of their own in the dataset: they borrow tracks from existing mood categories.
-EXTRA_MOODS = {"numb": ["calm", "sad"]}
+EXTRA_MOODS = {}
 for new_mood, sources in EXTRA_MOODS.items():
     if not all(m in GOALS for m in sources):
         continue  # skip if the pool lacks a source mood
@@ -44,17 +44,7 @@ for new_mood, sources in EXTRA_MOODS.items():
     for g in shared:
         CELLS[(new_mood, g)] = list(dict.fromkeys(t for m in sources for t in CELLS[(m, g)]))
     GOALS[new_mood] = sorted(shared)
-GOAL_LABEL = {"relax": "Relax or unwind", "focus": "Focus or study",
-              "pumped": "Get pumped up", "feel": "Feel something emotional"}
 MOODS = sorted(GOALS)
-
-PRE_ITEMS = [("tired", "I feel mentally tired right now."),
-             ("usual_hard", "Choosing what music to play is usually hard for me.")]
-POST_ITEMS = [("difficulty", "Choosing a song from this list was difficult."),
-              ("effort", "Choosing a song took a lot of mental effort."),
-              ("confidence", "I am confident that I chose the song I wanted."),
-              ("enjoy", "I enjoy the song I chose."),
-              ("familiar", "I already knew the song I chose.")]
 
 
 def h(t):
@@ -94,7 +84,7 @@ def pub(tid):
     return {"id": tid, "audio_url": t["audio_url"], "url": t["url"]}
 
 
-# ---------- database ----------
+# database
 def db():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
@@ -123,61 +113,10 @@ def me():
         return c.execute("SELECT * FROM participants WHERE id=?", (pid,)).fetchone()
 
 
-# ---------- pages ----------
-BASE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Music choice study</title>
-<style>
-:root{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b70;--line:#d4d4da;--acc:#2f5d8a;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#f0f0f2;--mut:#9a9aa2;--line:#34343a;--acc:#7fb0e0;--card:#1f1f23}}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:1.55rem;line-height:1.25;margin:0 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
-.card.changed{border-color:#d98a00;box-shadow:inset 4px 0 0 #d98a00}
-.chg{background:#d98a00;color:#1a1200;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:10px}
-.card.out{opacity:.45}.card.liked{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-button:disabled{opacity:.4;cursor:default}
-button.on-like{background:var(--acc);border-color:var(--acc);color:#fff}
-button.on-skip{background:#b5483a;border-color:#b5483a;color:#fff}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-audio{width:100%;margin:8px 0}.row{display:flex;gap:8px;flex-wrap:wrap}
-.likert{display:flex;gap:6px;margin:6px 0 2px}
-.likert label{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 0;cursor:pointer;position:relative}
-.likert input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.likert label:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
-.likert label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
-.ends{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem}
-.q{margin:22px 0}.opt{display:block;margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
-</style></head><body><main>{{ body|safe }}</main></body></html>"""
-
-
-def page(body):
-    return render_template_string(BASE, body=body)
-
-
-def likert(items):
-    out = []
-    for key, text in items:
-        radios = "".join(f'<label><input type="radio" name="{key}" value="{v}" required>{v}</label>'
-                         for v in range(1, 8))
-        out.append(f'<div class="q"><div>{text}</div><div class="likert">{radios}</div>'
-                   '<div class="ends"><span>Strongly disagree</span><span>Strongly agree</span></div></div>')
-    return "".join(out)
-
-
+# pages
 @app.get("/")
 def consent():
-    return page("""<h1>Music choice study</h1>
-<p>You will pick a song from a short list of 5. Before and after, you will answer a few quick questions
-about how easy the choice felt. It takes about 10 minutes.</p>
-<p class="mut">Taking part is voluntary and you can stop at any time without penalty. We record your mood and goal
-choices, your answers, and how you use the page (plays, skips, timing). We do not collect your name or other
-personal details. Data are anonymized and used only for this study. Contact: <b>[add researcher contact]</b></p>
-<form method="post" action="/start">
-<label class="opt"><input type="checkbox" required> I have read this and agree to take part.</label>
-<p><button class="primary">Start</button></p></form>""")
+    return render_template("consent.html")
 
 
 @app.post("/start")
@@ -210,127 +149,8 @@ def pre():
             c.execute("UPDATE participants SET mood=?, goal=?, current_list=? WHERE id=?",
                       (mood, goal, json.dumps(lst), p["id"]))
         return redirect("/songs")
-    moods = "".join(f'<label class="opt"><input type="radio" name="mood" value="{m}" required> {m.capitalize()}</label>'
-                    for m in MOODS)
-    body = f"""<h1>Before you start</h1><form method="post">
-<div class="q"><b>How are you feeling right now?</b>{moods}</div>
-<div class="q" id="goalbox" hidden><b>What do you want from the music?</b><div id="goals"></div></div>
-{likert(PRE_ITEMS)}<button class="primary">Continue</button></form>
-<script>
-const GOALS = {json.dumps(GOALS)}, LABEL = {json.dumps(GOAL_LABEL)};
-document.querySelectorAll('input[name=mood]').forEach(r => r.addEventListener('change', () => {{
-  const box = document.getElementById('goals'); box.innerHTML = '';
-  GOALS[r.value].forEach(g => {{
-    const l = document.createElement('label'); l.className = 'opt';
-    l.innerHTML = '<input type="radio" name="goal" value="' + g + '" required> ' + LABEL[g]; box.appendChild(l);
-  }});
-  document.getElementById('goalbox').hidden = false;
-}}));
-</script>"""
-    return page(body)
-
-
-SONGS_JS = """
-const cond = __COND__, MIN = __MIN__, ITEM = __ITEM__;
-let list = __LIST__;
-const st = {}, nodes = [];
-const box = document.getElementById('songs');
-function S(id) { return st[id] || (st[id] = {heard: 0, rating: null, liked: false, out: false}); }
-function post(url, data) {
-  return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                     body: JSON.stringify(data), keepalive: true}).then(function (r) { return r.json(); });
-}
-function ev(type, id, detail) { post('/api/event', {type: type, track_id: id, detail: String(detail === undefined ? '' : detail)}); }
-
-function buildCard(i, changed) {
-  const t = list[i], s = S(t.id), d = document.createElement('div');
-  d.className = 'card';
-  if (changed) d.classList.add('changed');
-  let scale = '';
-  for (let v = 1; v <= 5; v++) {
-    scale += '<label><input type="radio" name="rate-' + t.id + '" value="' + v + '">' + v + '</label>';
-  }
-  d.innerHTML = (changed ? '<div class="chg" role="status">This song changed based on your feedback. Play it to hear the new song.</div>' : '') +
-    '<b>Song ' + (i + 1) + '</b><audio controls preload="none"></audio><p class="mut prog"></p>' +
-    '<div class="rate" hidden><div>' + ITEM + '</div><div class="likert">' + scale + '</div>' +
-    '<div class="ends"><span>Not at all</span><span>Very well</span></div></div>' +
-    '<div class="row"><button data-a="like"></button><button data-a="skip"></button>' +
-    '<button class="primary" data-a="pick">Pick this song</button></div>' +
-    '<p class="mut">Audio not loading? <a href="' + t.url + '" target="_blank" rel="noopener">Open it here</a></p>';
-  const au = d.querySelector('audio'); au.src = t.audio_url;
-  let last = 0;
-  au.addEventListener('play', function () {
-    last = au.currentTime;
-    const b = d.querySelector('.chg');
-    if (b) b.textContent = 'This song changed based on your feedback.';
-    nodes.forEach(function (o) { const a = o.querySelector('audio'); if (a !== au) a.pause(); });
-    ev('play', t.id, au.currentTime.toFixed(1));
-  });
-  au.addEventListener('pause', function () { ev('pause', t.id, au.currentTime.toFixed(1)); });
-  au.addEventListener('ended', function () { ev('ended', t.id, au.currentTime.toFixed(1)); });
-  au.addEventListener('seeked', function () { last = au.currentTime; });
-  au.addEventListener('timeupdate', function () {
-    const dt = au.currentTime - last;
-    if (dt > 0 && dt < 1.5 && !au.paused) s.heard += dt;
-    last = au.currentTime;
-    refresh();
-  });
-  au.addEventListener('error', function () { ev('audio_error', t.id); });
-  d.querySelectorAll('input[type=radio]').forEach(function (r) {
-    r.addEventListener('change', function () { s.rating = Number(r.value); ev('rate_fit', t.id, r.value); refresh(); });
-  });
-  d.querySelector('[data-a=like]').addEventListener('click', function () {
-    s.liked = !s.liked;
-    if (s.liked && s.out) { s.out = false; ev('unskip', t.id); }
-    ev(s.liked ? 'like' : 'unlike', t.id);
-    refresh();
-  });
-  d.querySelector('[data-a=skip]').addEventListener('click', function () {
-    if (s.out) { s.out = false; ev('unskip', t.id); refresh(); return; }
-    s.liked = false;
-    post('/api/skip', {track_id: t.id}).then(function (r) {
-      if (r.new) { replaceCard(i, r.new); } else { s.out = true; refresh(); }
-    });
-  });
-  d.querySelector('[data-a=pick]').addEventListener('click', function () {
-    if (!confirm('Pick Song ' + (i + 1) + '? You cannot change this later.')) return;
-    post('/api/choose', {track_id: t.id}).then(function () { location.href = '/post'; });
-  });
-  return d;
-}
-
-function replaceCard(i, newTrack) {
-  nodes[i].querySelector('audio').pause();
-  list[i] = newTrack;
-  const d = buildCard(i, true);
-  box.replaceChild(d, nodes[i]);
-  nodes[i] = d;
-  d.scrollIntoView({block: 'nearest'});
-  refresh();
-}
-
-function refresh() {
-  const ready = list.every(function (t) { const s = S(t.id); return s.heard >= MIN && s.rating !== null; });
-  nodes.forEach(function (d, i) {
-    const t = list[i], s = S(t.id), heard = s.heard >= MIN;
-    d.classList.toggle('out', s.out);
-    d.classList.toggle('liked', s.liked);
-    d.querySelector('.prog').textContent = !heard
-      ? 'Listen for at least ' + MIN + ' seconds (' + Math.floor(s.heard) + ' so far).'
-      : (s.rating === null ? 'Now rate how well it fits.' : '');
-    d.querySelector('.rate').hidden = !heard;
-    const lb = d.querySelector('[data-a=like]'), sb = d.querySelector('[data-a=skip]'), pb = d.querySelector('[data-a=pick]');
-    lb.disabled = !heard; sb.disabled = !heard;
-    lb.classList.toggle('on-like', s.liked); lb.textContent = s.liked ? 'Liked ✓' : 'I like this';
-    sb.classList.toggle('on-skip', s.out); sb.textContent = s.out ? 'Not for me ✓' : 'Not for me';
-    pb.disabled = !ready || s.out;
-  });
-  document.getElementById('hint').textContent = ready ? '' : 'Listen to and rate every song to unlock “Pick this song”.';
-}
-
-list.forEach(function (t, i) { const d = buildCard(i); nodes.push(d); box.appendChild(d); });
-refresh();
-"""
+    return render_template("pre.html", moods=MOODS, items=PRE_ITEMS, ends=SCALE_ENDS,
+                           pre_data={"goals": GOALS, "labels": GOAL_LABEL})
 
 
 @app.get("/songs")
@@ -339,15 +159,32 @@ def songs():
     if not p or not p["current_list"]:
         return redirect("/pre" if p else "/")
     log(p["id"], "list_shown", detail=p["current_list"])
-    lst = [pub(t) for t in json.loads(p["current_list"])]
-    js = (SONGS_JS.replace("__COND__", json.dumps(p["cond"])).replace("__LIST__", json.dumps(lst))
-          .replace("__MIN__", str(MIN_LISTEN_SEC)).replace("__ITEM__", json.dumps(FIT_ITEM)))
-    return page(f"""<h1>Pick a song</h1>
-<p>Listen to each song for at least {MIN_LISTEN_SEC} seconds and rate it. Mark songs you like or don’t want, then pick the one you would play.</p>
-<div id="songs"></div>
-<p id="hint" class="mut"></p><script>{js}</script>""")
+    data = {"cond": p["cond"], "min": MIN_LISTEN_SEC, "item": FIT_ITEM,
+            "list": [pub(t) for t in json.loads(p["current_list"])]}
+    return render_template("songs.html", data=data)
 
 
+@app.route("/post", methods=["GET", "POST"])
+def post_q():
+    p = me()
+    if not p or not p["chosen"]:
+        return redirect("/")
+    if request.method == "POST":
+        ts = time.time()
+        with db() as c:
+            for k, _ in POST_ITEMS:
+                c.execute("INSERT INTO answers VALUES (?,?,?,?,?)", (p["id"], "post", k, request.form.get(k), ts))
+        log(p["id"], "finished")
+        return redirect("/done")
+    return render_template("post.html", items=POST_ITEMS, ends=SCALE_ENDS)
+
+
+@app.get("/done")
+def done():
+    return render_template("done.html")
+
+
+# API used by static/songs.js
 def _ctx():
     p = me()
     if not p:
@@ -358,7 +195,8 @@ def _ctx():
 @app.post("/api/event")
 def api_event():
     p, d = _ctx(), request.get_json(force=True)
-    if d.get("type") not in {"play", "pause", "ended", "like", "unlike", "unskip", "rate_fit", "audio_error", "jamendo_click"}:
+    allowed = {"play", "pause", "ended", "like", "unlike", "unskip", "rate_fit", "audio_error", "jamendo_click"}
+    if d.get("type") not in allowed:
         abort(400)
     log(p["id"], d["type"], d.get("track_id"), str(d.get("detail", ""))[:50])
     return jsonify(ok=True)
@@ -409,27 +247,7 @@ def api_choose():
     return jsonify(ok=True)
 
 
-@app.route("/post", methods=["GET", "POST"])
-def post_q():
-    p = me()
-    if not p or not p["chosen"]:
-        return redirect("/")
-    if request.method == "POST":
-        ts = time.time()
-        with db() as c:
-            for k, _ in POST_ITEMS:
-                c.execute("INSERT INTO answers VALUES (?,?,?,?,?)", (p["id"], "post", k, request.form.get(k), ts))
-        log(p["id"], "finished")
-        return redirect("/done")
-    return page(f'<h1>About your choice</h1><form method="post">{likert(POST_ITEMS)}'
-                '<button class="primary">Finish</button></form>')
-
-
-@app.get("/done")
-def done():
-    return page("<h1>Thank you</h1><p>Your responses have been recorded. You can close this page.</p>")
-
-
+# ---------- export ----------
 @app.get("/export/<name>.csv")
 def export(name):
     if request.args.get("token") != ADMIN_TOKEN or name not in {"participants", "answers", "events"}:

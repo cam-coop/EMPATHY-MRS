@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+{% from "_likert.html" import likert %}
+<h1>Before you start</h1>
+<form method="post">
+  <div class="q"><b>How are you feeling right now?</b>
+    {% for m in moods %}<label class="opt"><input type="radio" name="mood" value="{{ m }}" required> {{ m|capitalize }}</label>{% endfor %}
+  </div>
+  <div class="q" id="goalbox" hidden><b>What do you want from the music?</b><div id="goals"></div></div>
+  {{ likert(items, ends) }}
+  <button class="primary">Continue</button>
+</form>
+<script>window.PRE = {{ pre_data|tojson }};</script>
+<script src="{{ url_for('static', filename='pre.js') }}"></script>
+{% endblock %}

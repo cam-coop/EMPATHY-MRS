@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Pick a song</h1>
+<p>Listen to each song for at least {{ data.min }} seconds and rate it. Mark songs you like or don’t want, then pick the one you would play.</p>
+<div id="songs"></div>
+<p id="hint" class="mut"></p>
+<script>window.STUDY = {{ data|tojson }};</script>
+<script src="{{ url_for('static', filename='songs.js') }}"></script>
+{% endblock %}

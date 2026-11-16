@@ -1,0 +1,9 @@
+{% macro likert(items, ends) %}
+{% for key, text in items %}
+<div class="q">
+  <div>{{ text }}</div>
+  <div class="likert">{% for v in range(1, 8) %}<label><input type="radio" name="{{ key }}" value="{{ v }}" required>{{ v }}</label>{% endfor %}</div>
+  <div class="ends"><span>{{ ends[0] }}</span><span>{{ ends[1] }}</span></div>
+</div>
+{% endfor %}
+{% endmacro %}
