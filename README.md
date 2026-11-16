@@ -108,3 +108,11 @@ How it was prepared (in Google Colab):
 
 - MTG-Jamendo Dataset: Bogdanov, D., Won M., Tovstogan P., Porter A., & Serra X. (2019). *The MTG-Jamendo Dataset for Automatic Music Tagging.* Machine Learning for Music Discovery Workshop, ICML 2019.
 - The dataset is for **non-commercial research and academic use**. Audio is distributed under per-track Creative Commons licenses (see the dataset's `audio_licenses.txt`). Credit the artists where required.
+
+### Testing both conditions
+
+Test **static first, then adaptive**, going through the full flow each time:
+
+1. Run with `FORCE_COND=static`. "Not for me" should only grey the song out.
+2. Stop the app (Ctrl+C), then run with `FORCE_COND=adaptive`. "Not for me" should replace the song and show a "changed" banner.
+3. Delete `study.db` afterward so test runs don't count as participants.
