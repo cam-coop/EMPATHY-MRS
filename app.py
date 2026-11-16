@@ -1,7 +1,4 @@
-"""Music choice study backend (logic only).
-
-Flow: consent -> pre questionnaire (mood, goal, baseline) -> 5 songs (static or adaptive)
-      -> post questionnaire -> done.
+"""Music choice study backend
 Run:  pip install -r requirements.txt  &&  python app.py
 Export (researchers only):  /export/participants.csv  /export/answers.csv  /export/events.csv?token=ADMIN_TOKEN
 """
@@ -12,12 +9,15 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 
 from questionnaire import FIT_ITEM, GOAL_LABEL, POST_ITEMS, PRE_ITEMS, SCALE_ENDS
 
-app = Flask(__name__)  
+app = Flask(__name__)  # picks up templates/ and static/ automatically
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
-FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive" for testing 
+FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive", for testing only
 DB, LIST_SIZE = "study.db", 5
-MIN_LISTEN_SEC = 20  # seconds a participant must listen to each song
+MIN_LISTEN_SEC = 20  
+# How much each tag category counts when comparing songs. 
+# Mood tags count less because every song in a mood x goal cell already shares a few of them.
+TAG_WEIGHT = {"genre": 1.0, "instrument": 1.0, "mood/theme": 0.5}
 
 # song pool
 POOL = pd.read_csv("song_pool_final.csv")
@@ -35,15 +35,7 @@ GOALS = {}
 for (m, g) in CELLS:
     GOALS.setdefault(m, []).append(g)
 
-# Moods with no tag of their own in the dataset: they borrow tracks from existing mood categories.
-EXTRA_MOODS = {}
-for new_mood, sources in EXTRA_MOODS.items():
-    if not all(m in GOALS for m in sources):
-        continue  # skip if the pool lacks a source mood
-    shared = set.intersection(*[set(GOALS[m]) for m in sources])  # goals valid in every source mood
-    for g in shared:
-        CELLS[(new_mood, g)] = list(dict.fromkeys(t for m in sources for t in CELLS[(m, g)]))
-    GOALS[new_mood] = sorted(shared)
+
 MOODS = sorted(GOALS)
 
 
@@ -66,16 +58,40 @@ def initial_list(mood, goal):
     return out
 
 
+def tag_w(tag):
+    return TAG_WEIGHT.get(tag.split("---")[0], 0.5)
+
+
+def cosine(a, b):
+    """Weighted cosine similarity between two tag sets (0 to 1)."""
+    if not a or not b:
+        return 0.0
+    dot = sum(tag_w(t) ** 2 for t in a & b)
+    na = sum(tag_w(t) ** 2 for t in a) ** 0.5
+    nb = sum(tag_w(t) ** 2 for t in b) ** 0.5
+    return dot / (na * nb)
+
+
+def avg_sim(tags, ids):
+    return sum(cosine(tags, TRACKS[x]["tags"]) for x in ids) / len(ids) if ids else 0.0
+
+
 def replacement(mood, goal, shown, skipped, liked):
-    """Rule-based re-rank: favor tag overlap with liked tracks, penalize overlap/artist of skipped ones."""
-    def score(t):
-        tags, art = TRACKS[t]["tags"], TRACKS[t]["artist_id"]
-        s = 2 * sum(len(tags & TRACKS[x]["tags"]) for x in liked)
-        s -= 2 * sum(len(tags & TRACKS[x]["tags"]) for x in skipped)
-        s -= 3 * sum(art == TRACKS[x]["artist_id"] for x in skipped)
-        s -= 2 * sum(art == TRACKS[x]["artist_id"] for x in shown)
-        return s
+    """Pick the replacement for a skipped song. Candidates must come from the same mood x goal pool.
+    Score = similarity to liked songs - similarity to skipped songs (weighted tag cosine),
+    with a penalty for artists the participant already skipped. Artists already on the list are
+    avoided when other artists are available."""
     cands = [t for t in CELLS[(mood, goal)] if t not in shown and t not in skipped]
+    shown_artists = {TRACKS[x]["artist_id"] for x in shown}
+    skipped_artists = {TRACKS[x]["artist_id"] for x in skipped}
+    cands = [t for t in cands if TRACKS[t]["artist_id"] not in shown_artists] or cands
+
+    def score(t):
+        tags = TRACKS[t]["tags"]
+        s = avg_sim(tags, liked) - avg_sim(tags, skipped)
+        if TRACKS[t]["artist_id"] in skipped_artists:
+            s -= 0.5
+        return s
     return min(cands, key=lambda t: (-score(t), h(t))) if cands else None
 
 
@@ -84,7 +100,7 @@ def pub(tid):
     return {"id": tid, "audio_url": t["audio_url"], "url": t["url"]}
 
 
-# database
+# database 
 def db():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
@@ -113,7 +129,7 @@ def me():
         return c.execute("SELECT * FROM participants WHERE id=?", (pid,)).fetchone()
 
 
-# pages
+# pages 
 @app.get("/")
 def consent():
     return render_template("consent.html")
@@ -184,7 +200,7 @@ def done():
     return render_template("done.html")
 
 
-# API used by static/songs.js
+# API used by static/songs.js 
 def _ctx():
     p = me()
     if not p:
@@ -247,7 +263,7 @@ def api_choose():
     return jsonify(ok=True)
 
 
-# ---------- export ----------
+# export 
 @app.get("/export/<name>.csv")
 def export(name):
     if request.args.get("token") != ADMIN_TOKEN or name not in {"participants", "answers", "events"}:
