@@ -1,15 +1,94 @@
+
 {% extends "base.html" %}
+
 {% block body %}
 {% from "_likert.html" import likert %}
-<h1>Before you start</h1>
-<form method="post">
-  <div class="q"><b>How are you feeling right now?</b>
-    {% for m in moods %}<label class="opt"><input type="radio" name="mood" value="{{ m }}" required> {{ m|capitalize }}</label>{% endfor %}
-  </div>
-  <div class="q" id="goalbox" hidden><b>What do you want from the music?</b><div id="goals"></div></div>
-  {{ likert(items, ends) }}
-  <button class="primary">Continue</button>
-</form>
+
+<div class="pre-page">
+
+    <div class="pre-heading">
+        <span class="eyebrow">GETTING TO KNOW YOU</span>
+        <h1>Let's start with you.</h1>
+        <p>
+            There's no right or wrong answer.
+            Just choose what feels closest to you right now.
+        </p>
+    </div>
+
+    <form method="post" class="pre-form">
+
+        <!-- MOOD SELECTION -->
+        <section class="card pre-card">
+
+            <div class="question-heading">
+                <span class="question-step">01</span>
+                <div>
+                    <h2>How are you feeling right now?</h2>
+                    <p class="mut">Choose the mood that best describes how you feel.</p>
+                </div>
+            </div>
+
+            <div class="mood-grid">
+                {% for m in moods %}
+                <label class="opt choice-option">
+                    <input
+                        type="radio"
+                        name="mood"
+                        value="{{ m }}"
+                        required
+                    >
+                    <span>{{ m|capitalize }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+        </section>
+
+        <!-- MUSIC GOAL SELECTION -->
+        <section class="card pre-card goal-card" id="goalbox" hidden>
+
+            <div class="question-heading">
+                <span class="question-step">02</span>
+                <div>
+                    <h2>What do you want from the music?</h2>
+                    <p class="mut">Choose what you'd like music to help you with.</p>
+                </div>
+            </div>
+
+            <div class="goal-grid" id="goals"></div>
+
+        </section>
+
+        <!-- BASELINE QUESTIONS -->
+        <section class="card pre-card baseline-card">
+
+            <div class="question-heading">
+                <span class="question-step">03</span>
+                <div>
+                    <h2>A little more about you</h2>
+                    <p class="mut">
+                        Tell us how much you agree with each statement.
+                    </p>
+                </div>
+            </div>
+
+            {{ likert(items, ends) }}
+
+        </section>
+
+        <div class="pre-submit">
+            <button type="submit" class="primary pre-button">
+                Continue
+                <span aria-hidden="true">→</span>
+            </button>
+            <p class="mut">Your answers will help us understand your experience.</p>
+        </div>
+
+    </form>
+
+</div>
+
 <script>window.PRE = {{ pre_data|tojson }};</script>
 <script src="{{ url_for('static', filename='pre.js') }}"></script>
+
 {% endblock %}

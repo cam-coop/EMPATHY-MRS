@@ -536,3 +536,183 @@ a {
     }
 }
 
+/* ========================================
+   PRE-QUESTIONNAIRE
+======================================== */
+
+.pre-page {
+    padding-top: 24px;
+}
+
+.pre-heading {
+    margin-bottom: 30px;
+}
+
+.pre-heading h1 {
+    font-size: clamp(2rem, 5vw, 2.6rem);
+    margin-bottom: 10px;
+}
+
+.pre-heading > p {
+    color: var(--muted);
+    max-width: 520px;
+}
+
+.pre-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.pre-card {
+    margin: 0;
+    padding: 28px;
+}
+
+.question-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.question-step {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--surface-soft);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.question-heading h2 {
+    font-size: 1.1rem;
+    margin: 3px 0 4px;
+}
+
+.question-heading p {
+    margin: 0;
+}
+
+/* ========================================
+   MOOD AND GOAL OPTIONS
+======================================== */
+
+.mood-grid,
+.goal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.choice-option,
+.goal-grid .opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    margin: 0;
+
+    background: #FAFAF7;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.choice-option:hover,
+.goal-grid .opt:hover {
+    background: var(--surface-soft);
+    border-color: var(--primary);
+}
+
+.choice-option input,
+.goal-grid .opt input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+}
+
+.choice-option:has(input:checked),
+.goal-grid .opt:has(input:checked) {
+    background: var(--surface-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* ========================================
+   BASELINE QUESTIONS
+======================================== */
+
+.baseline-card .q {
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+}
+
+.baseline-card .q:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.baseline-card .q:last-child {
+    margin-bottom: 0;
+}
+
+/* ========================================
+   SUBMIT
+======================================== */
+
+.pre-submit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.pre-button {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+}
+
+.pre-submit p {
+    margin: 0;
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+    .pre-page {
+        padding-top: 12px;
+    }
+
+    .pre-card {
+        padding: 20px;
+    }
+
+    .mood-grid,
+    .goal-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .question-heading {
+        gap: 12px;
+    }
+}
+
