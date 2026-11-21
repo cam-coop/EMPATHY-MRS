@@ -1,13 +1,94 @@
+
 {% extends "base.html" %}
+
 {% block body %}
-<h1>Music choice study</h1>
-<p>You will pick a song from a short list of 5. Before and after, you will answer a few quick questions
-about how easy the choice felt. It takes about 10 minutes.</p>
-<p class="mut">Taking part is voluntary and you can stop at any time without penalty. We record your mood and goal
-choices, your answers, and how you use the page (plays, skips, timing). We do not collect your name or other
-personal details. Data are anonymized and used only for this study. Contact: <b>[add researcher contact]</b></p>
-<form method="post" action="/start">
-  <label class="opt"><input type="checkbox" required> I have read this and agree to take part.</label>
-  <p><button class="primary">Start</button></p>
-</form>
+
+<div class="consent-page">
+
+    <div class="consent-heading">
+        <span class="eyebrow">WELCOME TO EMPATHY-MRS</span>
+
+        <h1>Music Choice Study</h1>
+
+        <p class="consent-intro">
+            Take a moment for yourself. Explore a selection of music
+            and tell us about your experience.
+        </p>
+    </div>
+
+    <section class="card consent-card">
+
+        <div class="consent-section">
+            <span class="section-number">01</span>
+            <div>
+                <h2>About the Study</h2>
+                <p>
+                    You will pick a song from a short list of 5.
+                    Before and after, you will answer a few quick
+                    questions about how easy the choice felt.
+                    It takes about 10 minutes.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">02</span>
+            <div>
+                <h2>Voluntary Participation</h2>
+                <p>
+                    Taking part is voluntary and you can stop
+                    at any time without penalty.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">03</span>
+            <div>
+                <h2>Privacy and Data</h2>
+                <p>
+                    We record your mood and goal choices, your answers,
+                    and how you use the page (plays, skips, timing).
+                    We do not collect your name or other personal details.
+                    Data are anonymized and used only for this study.
+                </p>
+            </div>
+        </div>
+
+        <div class="contact-note">
+            <strong>Questions about the Study?</strong>
+            <p>Contact: <br><b>Anne Camille Samonte</b><br>
+            <b>Allysa Luise Nelfa Villamor</b><br>
+            <b>Christopher Soriano</b></p>
+        </div>
+
+    </section>
+
+    <form method="post" action="/start" class="consent-form">
+
+        <label class="consent-agreement">
+            <input type="checkbox" required>
+            <span>
+                I have read the information above and agree to take part
+                in this study.
+            </span>
+        </label>
+
+        <button type="submit" class="primary consent-button">
+            I agree
+            <span aria-hidden="true">→</span>
+        </button>
+
+        <p class="consent-footnote">
+            Your participation is voluntary.
+        </p>
+
+    </form>
+
+</div>
+
 {% endblock %}

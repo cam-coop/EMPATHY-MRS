@@ -379,3 +379,160 @@ a {
     }
 }
 
+
+/* ========================================
+   CONSENT PAGE
+======================================== */
+
+.consent-page {
+    padding-top: 24px;
+}
+
+.consent-heading {
+    margin-bottom: 32px;
+}
+
+.eyebrow {
+    display: inline-block;
+    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    margin-bottom: 14px;
+}
+
+.consent-heading h1 {
+    font-size: clamp(2rem, 5vw, 2.7rem);
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+}
+
+.consent-intro {
+    color: var(--muted);
+    max-width: 520px;
+    font-size: 1.02rem;
+}
+
+/* Information card */
+
+.consent-card {
+    padding: 28px;
+    margin: 0 0 24px;
+}
+
+.consent-section {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 8px 0;
+}
+
+.section-number {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--surface-soft);
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.consent-section h2 {
+    font-size: 1.05rem;
+    margin: 4px 0 6px;
+}
+
+.consent-section p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+}
+
+.consent-divider {
+    height: 1px;
+    background: var(--line);
+    margin: 20px 0;
+}
+
+/* Researcher contact */
+
+.contact-note {
+    background: var(--surface-soft);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-top: 24px;
+    font-size: 0.9rem;
+}
+
+.contact-note p {
+    margin: 4px 0 0;
+    color: var(--muted);
+}
+
+/* Agreement */
+
+.consent-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.consent-agreement {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.consent-agreement input {
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+/* Main action */
+
+.consent-button {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+}
+
+.consent-footnote {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin: -8px 0 0;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .consent-page {
+        padding-top: 12px;
+    }
+
+    .consent-card {
+        padding: 20px;
+    }
+
+    .consent-section {
+        gap: 12px;
+    }
+
+    .consent-heading {
+        margin-bottom: 24px;
+    }
+}
+
