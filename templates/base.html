@@ -1,10 +1,33 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music choice study</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>EMPATHY-MRS | Music Choice Study</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body><main>{% block body %}{% endblock %}</main></body>
+
+<body>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="/" class="brand">Empathy<span>.</span></a>
+
+            <span class="study-label">MUSIC CHOICE STUDY</span>
+        </div>
+    </header>
+
+    <main>
+        {% block body %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>EMPATHY-MRS · Music Choice Study</p>
+    </footer>
+
+</body>
 </html>
