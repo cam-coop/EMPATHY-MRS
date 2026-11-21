@@ -1,23 +1,381 @@
-:root{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b70;--line:#d4d4da;--acc:#2f5d8a;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#f0f0f2;--mut:#9a9aa2;--line:#34343a;--acc:#7fb0e0;--card:#1f1f23}}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:1.55rem;line-height:1.25;margin:0 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
-.card.changed{border-color:#d98a00;box-shadow:inset 4px 0 0 #d98a00}
-.chg{background:#d98a00;color:#1a1200;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:10px}
-.card.out{opacity:.45}.card.liked{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-button:disabled{opacity:.4;cursor:default}
-button.on-like{background:var(--acc);border-color:var(--acc);color:#fff}
-button.on-skip{background:#b5483a;border-color:#b5483a;color:#fff}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-audio{width:100%;margin:8px 0}.row{display:flex;gap:8px;flex-wrap:wrap}
-.likert{display:flex;gap:6px;margin:6px 0 2px}
-.likert label{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 0;cursor:pointer;position:relative}
-.likert input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.likert label:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
-.likert label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
-.ends{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem}
-.q{margin:22px 0}.opt{display:block;margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
+
+/* ========================================
+   MPATHY-MRS DESIGN SYSTEM
+   Warm, calming, minimal
+======================================== */
+
+:root {
+    color-scheme: light;
+
+    /* Colors */
+    --bg: #F6F3EC;
+    --surface: #FFFFFF;
+    --surface-soft: #EDEFE7;
+
+    --fg: #303A32;
+    --muted: #777D73;
+
+    --primary: #526B54;
+    --primary-hover: #405640;
+
+    --line: #E1E3DA;
+
+    --success: #526B54;
+    --danger: #B65C50;
+
+    --warning-bg: #F8EBD6;
+    --warning-fg: #80551B;
+
+    /* Shape */
+    --radius: 16px;
+    --radius-sm: 10px;
+}
+
+/* ========================================
+   GENERAL
+======================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: Inter, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+main {
+    width: min(100% - 40px, 680px);
+    margin: 0 auto;
+    padding: 56px 0 80px;
+}
+
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1 {
+    font-size: clamp(1.8rem, 5vw, 2.3rem);
+    line-height: 1.2;
+    letter-spacing: -0.7px;
+    margin: 0 0 16px;
+    font-weight: 650;
+}
+
+h2 {
+    font-size: 1.4rem;
+    margin-bottom: 12px;
+}
+
+p {
+    margin: 0 0 18px;
+}
+
+.mut {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* ========================================
+   CARDS
+======================================== */
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin: 18px 0;
+    transition: border-color 0.2s, opacity 0.2s;
+}
+
+.card.liked {
+    border-color: var(--primary);
+    box-shadow: inset 4px 0 0 var(--primary);
+}
+
+.card.out {
+    opacity: 0.45;
+}
+
+.card.changed {
+    border-color: #D5A04D;
+    box-shadow: inset 4px 0 0 #D5A04D;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+button {
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 550;
+
+    padding: 11px 18px;
+
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+
+    background: var(--surface);
+    color: var(--fg);
+
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s,
+        transform 0.15s;
+}
+
+button:hover:not(:disabled) {
+    background: var(--surface-soft);
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+button.primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+button.primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+button.on-like {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+button.on-skip {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: white;
+}
+
+.row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 14px 0;
+}
+
+/* ========================================
+   ADAPTIVE NOTIFICATION
+======================================== */
+
+.chg {
+    background: var(--warning-bg);
+    color: var(--warning-fg);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+}
+
+/* ========================================
+   AUDIO PLAYER
+======================================== */
+
+audio {
+    display: block;
+    width: 100%;
+    margin: 18px 0;
+}
+
+/* ========================================
+   QUESTIONNAIRES
+======================================== */
+
+.q {
+    margin: 28px 0;
+}
+
+.opt {
+    display: block;
+    margin: 12px 0;
+    cursor: pointer;
+}
+
+.opt input {
+    accent-color: var(--primary);
+    margin-right: 8px;
+}
+
+.likert {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0 6px;
+}
+
+.likert label {
+    flex: 1;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 0;
+    background: var(--surface);
+    cursor: pointer;
+    position: relative;
+    transition: 0.2s;
+}
+
+.likert input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+}
+
+.likert label:has(input:checked) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.likert label:has(input:focus-visible) {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+/* ========================================
+   LINKS AND FOCUS
+======================================== */
+
+a {
+    color: var(--primary);
+    text-underline-offset: 3px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+    main {
+        width: calc(100% - 32px);
+        padding: 32px 0 56px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .row {
+        gap: 8px;
+    }
+
+    .row button {
+        flex: 1;
+    }
+
+    .likert {
+        gap: 4px;
+    }
+
+    .likert label {
+        padding: 10px 0;
+    }
+}
+
+
+/* ========================================
+   SITE HEADER
+======================================== */
+
+.site-header {
+    width: 100%;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.header-inner {
+    width: min(100% - 40px, 900px);
+    margin: 0 auto;
+    min-height: 76px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    font-size: 1.65rem;
+    font-weight: 750;
+    letter-spacing: -1px;
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.brand span {
+    color: #A6B49C;
+}
+
+.study-label {
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    font-weight: 650;
+    color: var(--muted);
+}
+
+/* ========================================
+   SITE FOOTER
+======================================== */
+
+.site-footer {
+    text-align: center;
+    padding: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.site-footer p {
+    margin: 0;
+}
+
+/* ========================================
+   HEADER RESPONSIVENESS
+======================================== */
+
+@media (max-width: 600px) {
+    .header-inner {
+        min-height: 64px;
+    }
+
+    .brand {
+        font-size: 1.4rem;
+    }
+
+    .study-label {
+        font-size: 0.62rem;
+        letter-spacing: 1px;
+    }
+}
+
