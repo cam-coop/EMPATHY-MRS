@@ -1,100 +1,515 @@
 const cfg = window.STUDY;
-const cond = cfg.cond, MIN = cfg.min, ITEM = cfg.item;
+
+const MIN = cfg.min;
+const ITEM = cfg.item;
+
 let list = cfg.list;
-const st = {}, nodes = [];
+let currentIndex = 0;
+
+const st = {};
+
 const box = document.getElementById('songs');
-function S(id) { return st[id] || (st[id] = {heard: 0, rating: null, liked: false, out: false}); }
-function post(url, data) {
-  return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                     body: JSON.stringify(data), keepalive: true}).then(function (r) { return r.json(); });
-}
-function ev(type, id, detail) { post('/api/event', {type: type, track_id: id, detail: String(detail === undefined ? '' : detail)}); }
+const hint = document.getElementById('hint');
+const progressLabel = document.getElementById('progress-label');
+const progressFill = document.getElementById('overall-progress-fill');
+const slotProgress = document.getElementById('slot-progress');
 
-function buildCard(i, changed) {
-  const t = list[i], s = S(t.id), d = document.createElement('div');
-  d.className = 'card';
-  if (changed) d.classList.add('changed');
-  let scale = '';
-  for (let v = 1; v <= 5; v++) {
-    scale += '<label><input type="radio" name="rate-' + t.id + '" value="' + v + '">' + v + '</label>';
-  }
-  d.innerHTML = (changed ? '<div class="chg" role="status">This song changed based on your feedback. Play it to hear the new song.</div>' : '') +
-    '<b>Song ' + (i + 1) + '</b><audio controls preload="none"></audio><p class="mut prog"></p>' +
-    '<div class="rate" hidden><div>' + ITEM + '</div><div class="likert">' + scale + '</div>' +
-    '<div class="ends"><span>Not at all</span><span>Very well</span></div></div>' +
-    '<div class="row"><button data-a="like"></button><button data-a="skip"></button>' +
-    '<button class="primary" data-a="pick">Pick this song</button></div>' +
-    '<p class="mut">Audio not loading? <a href="' + t.url + '" target="_blank" rel="noopener">Open it here</a></p>';
-  const au = d.querySelector('audio'); au.src = t.audio_url;
-  let last = 0;
-  au.addEventListener('play', function () {
-    last = au.currentTime;
-    const b = d.querySelector('.chg');
-    if (b) b.textContent = 'This song changed based on your feedback.';
-    nodes.forEach(function (o) { const a = o.querySelector('audio'); if (a !== au) a.pause(); });
-    ev('play', t.id, au.currentTime.toFixed(1));
-  });
-  au.addEventListener('pause', function () { ev('pause', t.id, au.currentTime.toFixed(1)); });
-  au.addEventListener('ended', function () { ev('ended', t.id, au.currentTime.toFixed(1)); });
-  au.addEventListener('seeked', function () { last = au.currentTime; });
-  au.addEventListener('timeupdate', function () {
-    const dt = au.currentTime - last;
-    if (dt > 0 && dt < 1.5 && !au.paused) s.heard += dt;
-    last = au.currentTime;
-    refresh();
-  });
-  au.addEventListener('error', function () { ev('audio_error', t.id); });
-  d.querySelectorAll('input[type=radio]').forEach(function (r) {
-    r.addEventListener('change', function () { s.rating = Number(r.value); ev('rate_fit', t.id, r.value); refresh(); });
-  });
-  d.querySelector('[data-a=like]').addEventListener('click', function () {
-    s.liked = !s.liked;
-    if (s.liked && s.out) { s.out = false; ev('unskip', t.id); }
-    ev(s.liked ? 'like' : 'unlike', t.id);
-    refresh();
-  });
-  d.querySelector('[data-a=skip]').addEventListener('click', function () {
-    if (s.out) { s.out = false; ev('unskip', t.id); refresh(); return; }
-    s.liked = false;
-    post('/api/skip', {track_id: t.id}).then(function (r) {
-      if (r.new) { replaceCard(i, r.new); } else { s.out = true; refresh(); }
+function S(id) {
+    return st[id] || (st[id] = {
+        heard: 0,
+        rating: null,
+        liked: false,
+        out: false
     });
-  });
-  d.querySelector('[data-a=pick]').addEventListener('click', function () {
-    if (!confirm('Pick Song ' + (i + 1) + '? You cannot change this later.')) return;
-    post('/api/choose', {track_id: t.id}).then(function () { location.href = '/post'; });
-  });
-  return d;
 }
 
-function replaceCard(i, newTrack) {
-  nodes[i].querySelector('audio').pause();
-  list[i] = newTrack;
-  const d = buildCard(i, true);
-  box.replaceChild(d, nodes[i]);
-  nodes[i] = d;
-  d.scrollIntoView({block: 'nearest'});
-  refresh();
+function post(url, data) {
+    return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        keepalive: true
+    }).then(function (r) {
+        if (!r.ok) throw new Error('Request failed: ' + r.status);
+        return r.json();
+    });
 }
 
-function refresh() {
-  const ready = list.every(function (t) { const s = S(t.id); return s.heard >= MIN && s.rating !== null; });
-  nodes.forEach(function (d, i) {
-    const t = list[i], s = S(t.id), heard = s.heard >= MIN;
-    d.classList.toggle('out', s.out);
-    d.classList.toggle('liked', s.liked);
+function ev(type, id, detail) {
+    post('/api/event', {
+        type: type,
+        track_id: id,
+        detail: String(detail === undefined ? '' : detail)
+    }).catch(function (err) {
+        console.error('Could not log event:', err);
+    });
+}
+
+function isComplete(track) {
+    const s = S(track.id);
+    return s.heard >= MIN && s.rating !== null && (s.liked || s.out);
+}
+
+function completedCount() {
+    return list.filter(isComplete).length;
+}
+
+
+// ========================================
+// SONG ARTWORK
+// ========================================
+
+function artworkMarkup(i) {
+    const number = String(i + 1).padStart(2, '0');
+
+    return `
+        <div class="song-artwork" aria-hidden="true">
+            <span class="art-orbit"></span>
+            <span class="art-disc"></span>
+
+            <span class="art-bars">
+                <i></i><i></i><i></i><i></i><i></i>
+                <i></i><i></i><i></i><i></i>
+            </span>
+
+            <span class="art-number">${number}</span>
+        </div>
+    `;
+}
+
+
+// ========================================
+// PROGRESS INDICATORS
+// ========================================
+
+function renderProgress() {
+    const completed = completedCount();
+
+    progressLabel.textContent =
+        `${completed} of ${list.length} songs completed`;
+
+    progressFill.style.width =
+        `${(completed / list.length) * 100}%`;
+
+    slotProgress.innerHTML = list.map(function (track, i) {
+        const done = isComplete(track);
+        const current = i === currentIndex;
+
+        return `
+            <div class="slot-step
+                ${done ? 'completed' : ''}
+                ${current ? 'current' : ''}"
+                aria-label="Song ${i + 1}: ${
+                    done ? 'completed' : current ? 'current' : 'upcoming'
+                }">
+
+                <span>${i + 1}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+
+// ========================================
+// BUILD CURRENT SONG
+// ========================================
+
+function renderSong() {
+    const i = currentIndex;
+    const t = list[i];
+    const s = S(t.id);
+
+    const d = document.createElement('div');
+
+    d.className = `card song-card song-slot-${i + 1}`;
+
+    let scale = '';
+
+    for (let v = 1; v <= 5; v++) {
+        scale += `
+            <label>
+                <input
+                    type="radio"
+                    name="rate-${t.id}"
+                    value="${v}"
+                    ${s.rating === v ? 'checked' : ''}
+                    aria-label="Rate Song ${i + 1}: ${v} out of 5"
+                >
+                ${v}
+            </label>
+        `;
+    }
+
+    d.innerHTML = `
+        ${artworkMarkup(i)}
+
+        <div class="song-content">
+
+            ${t.changed ? `
+                <div class="chg" role="status">
+                    This song changed based on your feedback.
+                    Listen to the new song to continue.
+                </div>
+            ` : ''}
+
+            <div class="song-card-heading">
+                <div>
+                    <span class="track-label">YOUR TRACK</span>
+                    <h2>Song ${i + 1}</h2>
+                </div>
+
+                <span class="song-status"></span>
+            </div>
+
+            <audio
+                controls
+                preload="none"
+                aria-label="Play Song ${i + 1}"
+            ></audio>
+
+            <p class="mut prog" aria-live="polite"></p>
+
+            <div class="rate" ${s.heard < MIN ? 'hidden' : ''}>
+                <p class="rating-question">${ITEM}</p>
+
+                <div class="likert">${scale}</div>
+
+                <div class="ends">
+                    <span>Not at all</span>
+                    <span>Very well</span>
+                </div>
+            </div>
+
+            <div class="row song-actions">
+                <button data-a="like">
+                    I like this song
+                </button>
+
+                <button data-a="skip">
+                    Not my preference
+                </button>
+            </div>
+
+            <div class="song-navigation">
+                <button class="primary" data-a="next" hidden disabled>
+                    ${i === list.length - 1 ? 'Review Songs' : 'Next Song'}
+                </button>
+            </div>
+
+            <p class="mut audio-fallback">
+                Audio not loading?
+                <a
+                    class="jamendo-link"
+                    href="${t.url}"
+                    target="_blank"
+                    rel="noopener"
+                >Open it here</a>
+            </p>
+
+        </div>
+    `;
+
+    const au = d.querySelector('audio');
+    au.src = t.audio_url;
+
+    let last = 0;
+
+    // AUDIO EVENTS
+
+    au.addEventListener('play', function () {
+        last = au.currentTime;
+
+        document.querySelectorAll('#songs audio').forEach(function (other) {
+            if (other !== au) other.pause();
+        });
+
+        ev('play', t.id, au.currentTime.toFixed(1));
+    });
+
+    au.addEventListener('pause', function () {
+        ev('pause', t.id, au.currentTime.toFixed(1));
+    });
+
+    au.addEventListener('ended', function () {
+        ev('ended', t.id, au.currentTime.toFixed(1));
+    });
+
+    au.addEventListener('seeked', function () {
+        last = au.currentTime;
+    });
+
+    au.addEventListener('timeupdate', function () {
+        const dt = au.currentTime - last;
+
+        // Count normal playback, not seeking.
+        if (dt > 0 && dt < 1.5 && !au.paused) {
+            s.heard += dt;
+        }
+
+        last = au.currentTime;
+        refreshCurrentSong(d);
+    });
+
+    au.addEventListener('error', function () {
+        ev('audio_error', t.id);
+    });
+
+
+    // RATINGS
+
+    d.querySelectorAll('input[type="radio"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            s.rating = Number(r.value);
+
+            ev('rate_fit', t.id, r.value);
+            refreshCurrentSong(d);
+        });
+    });
+
+
+    // LIKE
+
+    d.querySelector('[data-a="like"]').addEventListener('click', function () {
+        s.liked = !s.liked;
+
+        if (s.liked && s.out) {
+            s.out = false;
+            ev('unskip', t.id);
+        }
+
+        ev(s.liked ? 'like' : 'unlike', t.id);
+        refreshCurrentSong(d);
+    });
+
+
+    // NOT FOR ME
+
+    d.querySelector('[data-a="skip"]').addEventListener('click', function () {
+        if (s.out) {
+            // Allow the participant to undo this feedback.
+            s.out = false;
+            ev('unskip', t.id);
+            refreshCurrentSong(d);
+            return;
+        }
+
+        s.liked = false;
+
+        const skipButton = d.querySelector('[data-a="skip"]');
+        skipButton.disabled = true;
+
+        post('/api/skip', { track_id: t.id })
+            .then(function (r) {
+                if (r.new) {
+                    // Adaptive condition: replace this slot's song.
+                    r.new.changed = true;
+                    list[i] = r.new;
+                } else {
+                    // Static condition: keep the song but mark it.
+                    s.out = true;
+                }
+
+                renderCurrentView();
+            })
+            .catch(function (err) {
+                skipButton.disabled = false;
+                console.error('Could not skip song:', err);
+                alert('Unable to submit your feedback. Please try again.');
+            });
+    });
+
+
+    // NEXT SONG
+
+    d.querySelector('[data-a="next"]').addEventListener('click', function () {
+        if (!isComplete(t)) return;
+
+        au.pause();
+
+        if (currentIndex < list.length - 1) {
+            currentIndex++;
+            renderCurrentView();
+        } else {
+            renderFinalSelection();
+        }
+    });
+
+
+    // JAMENDO FALLBACK
+
+    d.querySelector('.jamendo-link').addEventListener('click', function () {
+        ev('jamendo_click', t.id);
+    });
+
+    refreshCurrentSong(d);
+
+    return d;
+}
+
+
+// ========================================
+// UPDATE CURRENT SONG
+// ========================================
+
+function refreshCurrentSong(d) {
+    const t = list[currentIndex];
+    const s = S(t.id);
+
+    const heard = s.heard >= MIN;
+    const complete = isComplete(t);
+
+    const status = d.querySelector('.song-status');
+
+    if (s.out) {
+        status.textContent = 'Not for me';
+    } else if (complete) {
+        status.textContent = 'Completed';
+    } else if (heard && s.rating !== null) {
+        status.textContent = 'Choose feedback';
+    } else if (heard) {
+        status.textContent = 'Ready to rate';
+    } else if (s.heard > 0) {
+        status.textContent = 'Listening';
+    } else {
+        status.textContent = 'Not started';
+    }
+
     d.querySelector('.prog').textContent = !heard
-      ? 'Listen for at least ' + MIN + ' seconds (' + Math.floor(s.heard) + ' so far).'
-      : (s.rating === null ? 'Now rate how well it fits.' : '');
+        ? `Listen for at least ${MIN} seconds (${Math.floor(s.heard)} so far).`
+        : (s.rating === null
+            ? 'Now rate how well this song fits.'
+            : 'Your rating has been recorded.');
+
     d.querySelector('.rate').hidden = !heard;
-    const lb = d.querySelector('[data-a=like]'), sb = d.querySelector('[data-a=skip]'), pb = d.querySelector('[data-a=pick]');
-    lb.disabled = !heard; sb.disabled = !heard;
-    lb.classList.toggle('on-like', s.liked); lb.textContent = s.liked ? 'Liked \u2713' : 'I like this';
-    sb.classList.toggle('on-skip', s.out); sb.textContent = s.out ? 'Not for me \u2713' : 'Not for me';
-    pb.disabled = !ready || s.out;
-  });
-  document.getElementById('hint').textContent = ready ? '' : 'Listen to and rate every song to unlock \u201cPick this song\u201d.';
+
+    const likeButton = d.querySelector('[data-a="like"]');
+    const skipButton = d.querySelector('[data-a="skip"]');
+    const nextButton = d.querySelector('[data-a="next"]');
+
+    likeButton.disabled = !heard;
+    skipButton.disabled = !heard;
+    likeButton.hidden = !heard;
+    skipButton.hidden = !heard;
+
+    likeButton.classList.toggle('on-like', s.liked);
+    likeButton.textContent = s.liked ? 'I like this song ✓' : 'I like this song';
+
+    skipButton.classList.toggle('on-skip', s.out);
+    skipButton.textContent = s.out ? 'Not my preference ✓' : 'Not my preference';
+
+    nextButton.disabled = !complete;
+    nextButton.hidden = !complete;
+
+    hint.textContent = complete
+        ? 'Your rating and feedback are recorded. You can continue.'
+        : `Listen for at least ${MIN} seconds, rate the song, and choose a feedback button to continue.`;
+
+    renderProgress();
 }
 
-list.forEach(function (t, i) { const d = buildCard(i); nodes.push(d); box.appendChild(d); });
-refresh();
+
+// ========================================
+// RENDER CURRENT VIEW
+// ========================================
+
+function renderCurrentView() {
+    box.innerHTML = '';
+    box.appendChild(renderSong());
+    renderProgress();
+}
+
+
+// ========================================
+// FINAL SONG SELECTION
+// ========================================
+
+function renderFinalSelection() {
+    if (!list.every(isComplete)) {
+        currentIndex = list.findIndex(function (t) {
+            return !isComplete(t);
+        });
+
+        renderCurrentView();
+        return;
+    }
+
+    box.innerHTML = `
+        <section class="final-selection">
+            <span class="eyebrow">YOUR FINAL STEP</span>
+            <h2>Which song was your favorite?</h2>
+            <p>Choose the one song you would most like to play.</p>
+
+            <div class="final-song-grid">
+                ${list.map(function (track, i) {
+                    const s = S(track.id);
+
+                    return `
+                        <button
+                            class="final-song-option song-slot-${i + 1}"
+                            data-track="${track.id}"
+                            aria-pressed="false"
+                        >
+                            ${artworkMarkup(i)}
+                            <span>Song ${i + 1}</span>
+                            <small>${s.out ? 'Not my preference' : 'Select this song'}</small>
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+
+            <button class="primary final-submit" data-a="choose" disabled>
+                Choose My Favorite
+            </button>
+
+            <button class="final-back" data-a="back">
+                Back to songs
+            </button>
+        </section>
+    `;
+
+    hint.textContent = 'All five songs have been explored. Make your final selection.';
+
+    let selectedTrackId = null;
+    const chooseButton = box.querySelector('[data-a="choose"]');
+
+    box.querySelectorAll('[data-track]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            selectedTrackId = button.dataset.track;
+            box.querySelectorAll('[data-track]').forEach(function (option) {
+                const selected = option === button;
+                option.classList.toggle('selected', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+            chooseButton.disabled = false;
+        });
+    });
+
+    chooseButton.addEventListener('click', function () {
+        if (!selectedTrackId) return;
+        chooseButton.disabled = true;
+
+        post('/api/choose', { track_id: selectedTrackId })
+            .then(function () {
+                location.href = '/post';
+            })
+            .catch(function (err) {
+                chooseButton.disabled = false;
+                alert('Unable to save your choice. Please try again.');
+                console.error(err);
+            });
+    });
+
+    box.querySelector('[data-a="back"]').addEventListener('click', function () {
+        currentIndex = list.length - 1;
+        renderCurrentView();
+    });
+
+    renderProgress();
+}
+
+
+// ========================================
+// INITIALIZE
+// ========================================
+
+renderCurrentView();

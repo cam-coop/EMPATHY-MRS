@@ -1,9 +1,48 @@
+
 {% extends "base.html" %}
+
 {% block body %}
-<h1>Pick a song</h1>
-<p>Listen to each song for at least {{ data.min }} seconds and rate it. Mark songs you like or don’t want, then pick the one you would play.</p>
-<div id="songs"></div>
-<p id="hint" class="mut"></p>
-<script>window.STUDY = {{ data|tojson }};</script>
+
+<div class="songs-page">
+
+    <div class="songs-heading">
+        <span class="eyebrow">YOUR LISTENING SPACE</span>
+        <h1>Find what feels right.</h1>
+        <p>
+            Explore each song and see how it makes you feel.
+            Listen for at least {{ data.min }} seconds and rate each one.
+        </p>
+    </div>
+
+    <section class="list-overview">
+        <div class="list-overview-heading">
+            <strong>Your collection</strong>
+            <span id="progress-label">0 of 5 songs completed</span>
+        </div>
+
+        <div class="overall-progress">
+            <div id="overall-progress-fill"></div>
+        </div>
+
+        <div
+            id="slot-progress"
+            class="slot-progress"
+            aria-label="Listening progress through five songs">
+        </div>
+
+        <p id="hint" class="mut" aria-live="polite">
+            Listen to and rate every song to continue.
+        </p>
+    </section>
+
+    <div id="songs" class="song-list"></div>
+
+</div>
+
+<script>
+    window.STUDY = {{ data|tojson }};
+</script>
+
 <script src="{{ url_for('static', filename='songs.js') }}"></script>
+
 {% endblock %}
