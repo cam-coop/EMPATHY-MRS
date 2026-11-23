@@ -1,5 +1,21 @@
 {% extends "base.html" %}
+
 {% block body %}
-<h1>Thank you</h1>
-<p>Your responses have been recorded. You can close this page.</p>
+<section class="done-page">
+    <div class="done-card">
+        <div class="done-mark" aria-hidden="true">
+            <span>&#10003;</span>
+        </div>
+
+        <span class="eyebrow">STUDY COMPLETE</span>
+        <h1>Thank you for sharing your time with us!</h1>
+
+        <p class="done-message">
+            Your responses have been recorded. We truly appreciate the time
+            and effort you brought to the study.
+        </p>
+
+        <p class="done-note">You may now close this page.</p>
+    </div>
+</section>
 {% endblock %}

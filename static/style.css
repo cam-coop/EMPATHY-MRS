@@ -360,6 +360,62 @@ a {
     margin: 0;
 }
 
+/* Completion page */
+
+.done-page {
+    min-height: min(68vh, 680px);
+    display: grid;
+    place-items: center;
+}
+
+.done-card {
+    width: min(100%, 680px);
+    padding: clamp(28px, 7vw, 56px);
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(48, 58, 50, 0.06);
+}
+
+.done-mark {
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: #E4E8DC;
+    color: #465B48;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.done-card .eyebrow {
+    margin-bottom: 10px;
+}
+
+.done-card h1 {
+    max-width: 540px;
+    margin: 0 auto 16px;
+}
+
+.done-message {
+    max-width: 490px;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: 1.02rem;
+}
+
+.done-note {
+    margin: 28px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: #465B48;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
 /* ========================================
    HEADER RESPONSIVENESS
 ======================================== */
@@ -1169,10 +1225,14 @@ button:disabled,
     background: #F6F3EC;
     color: #465B48;
     border: 1px solid var(--line);
-    text-align: left;
+    border-radius: var(--radius-sm);
 }
 
-.final-song-option .song-artwork {
+.final-artwork-wrap {
+    position: relative;
+}
+
+.final-artwork-wrap .song-artwork {
     width: 100%;
 }
 
@@ -1181,20 +1241,45 @@ button:disabled,
     box-shadow: 0 0 0 3px rgba(70, 91, 72, 0.14);
 }
 
-.final-song-option > span {
+.final-song-choice {
+    width: 100%;
+    padding: 8px 10px;
+    background: #FFFFFF;
+    color: #465B48;
+    border-color: #DDE2D7;
+    text-align: left;
     font-weight: 700;
+}
+
+.final-song-choice:hover:not(:disabled),
+.final-song-option.selected .final-song-choice {
+    background: #E4E8DC;
+    border-color: #465B48;
 }
 
 .final-song-option small {
     color: #687568;
 }
 
-.final-submit {
-    width: 100%;
+.preview-control {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(70, 91, 72, 0.25);
+    border-radius: 999px;
+    background: rgba(246, 243, 236, 0.96);
+    color: #354939;
+    font-size: 0.72rem;
+    line-height: 1.2;
 }
 
-.final-back {
-    margin-top: 12px;
+.preview-control:hover:not(:disabled) {
+    background: #FFFFFF;
+}
+
+.final-submit {
+    width: 100%;
 }
 
 /* Adaptive replacement notification */
