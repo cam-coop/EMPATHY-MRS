@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 {% from "_likert.html" import likert %}
-<h1>About your choice</h1>
+<h1>About Your Experience</h1>
 <form method="post">
   {{ likert(items, ends) }}
   <button class="primary">Finish</button>

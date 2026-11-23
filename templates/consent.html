@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block body %}
@@ -6,25 +5,27 @@
 <div class="consent-page">
 
     <div class="consent-heading">
+        <span class="eyebrow">PARTICIPANT INFORMATION &amp; CONSENT</span>
         <h1>Music Choice Study</h1>
-
         <p class="consent-intro">
-            Take a moment for yourself. Explore a selection of music
-            and tell us about your experience.
+            Before you begin, please read how this academic study works and
+            how your responses will be used.
         </p>
     </div>
 
-    <section class="card consent-card">
+    <section class="card consent-card" aria-label="Study information">
 
         <div class="consent-section">
             <span class="section-number">01</span>
             <div>
                 <h2>About the Study</h2>
                 <p>
-                    You will pick a song from a short list of 5.
-                    Before and after, you will answer a few quick
-                    questions about how easy the choice felt.
-                    It takes about 10 minutes.
+                    We are studying whether a music recommendation system that
+                    responds to user feedback makes choosing a song feel easier
+                    and better supports people's mood and listening goals.
+                    Participants use one of two versions: one keeps its initial
+                    song list, while the other can update suggestions based on feedback.
+                    The study takes approximately <strong>10 minutes</strong>.
                 </p>
             </div>
         </div>
@@ -34,10 +35,15 @@
         <div class="consent-section">
             <span class="section-number">02</span>
             <div>
-                <h2>Voluntary Participation</h2>
+                <h2>Your Participation</h2>
                 <p>
-                    Taking part is voluntary and you can stop
-                    at any time without penalty.
+                    You will choose your current mood and listening goal, answer
+                    brief questions, listen to recommendations from an initial
+                    list of five songs, and provide feedback as you explore.
+                    You will then select a song and answer a short questionnaire
+                    about your experience, including ease of choosing, effort,
+                    confidence, and how suitable the music felt.
+                    Songs are suggestions; the final choice is yours.
                 </p>
             </div>
         </div>
@@ -47,44 +53,87 @@
         <div class="consent-section">
             <span class="section-number">03</span>
             <div>
-                <h2>Privacy and Data</h2>
+                <h2>Research Data Collection and Privacy</h2>
                 <p>
-                    We record your mood and goal choices, your answers,
-                    and how you use the page (plays, skips, timing).
-                    We do not collect your name or other personal details.
-                    Data are anonymized and used only for this study.
+                    We collect your mood and listening-goal choices, questionnaire
+                    answers, song-fit ratings, and interactions such as plays,
+                    skips, song choices, feedback, and timing. We do not ask
+                    for your name or other directly identifying personal details.
+                    Your research responses are linked to a randomly generated
+                    participant ID and will be analyzed without naming you.
+                    The research team will use the information only for this
+                    academic study and will restrict access to study data.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">04</span>
+            <div>
+                <h2>Your Choice and Well-being</h2>
+                <p>
+                    Taking part is voluntary. You may stop participating at any
+                    time without penalty by leaving the study. Some questions
+                    and music may cause mild discomfort; you do not have to
+                    disclose personal experiences or mental health information.
+                    We use only the mood you choose to guide recommendations;
+                    the system does not diagnose or infer any mental health
+                    condition. Because responses are not collected with your
+                    name, information already submitted may not be identifiable
+                    for removal after you leave.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">05</span>
+            <div>
+                <h2>Risks and Benefits</h2>
+                <p>
+                    No direct benefit is guaranteed. Your responses may help
+                    researchers understand how to design music recommendation
+                    systems that consider emotional needs and decision effort.
+                    Findings will be reported in summary form, including the
+                    study's limitations.
                 </p>
             </div>
         </div>
 
         <div class="contact-note">
             <strong>Questions about the Study?</strong>
-            <p>Contact: <br><b>Anne Camille Samonte</b><br>
-            <b>Allysa Luise Nelfa Villamor</b><br>
-            <b>Christopher Soriano</b></p>
+            <p>
+                Research team:<br>
+                <b>Anne Camille Samonte</b><br>
+                <b>Allysa Luise Nelfa Villamor</b><br>
+                <b>Christopher Soriano</b><br>
+                Contact email: <strong>anne_samonte@dlsu.edu.ph</strong>
+            </p>
         </div>
 
     </section>
 
     <form method="post" action="/start" class="consent-form">
-
-        <label class="consent-agreement">
-            <input type="checkbox" required>
+        <label class="consent-agreement" for="consent-checkbox">
+            <input type="checkbox" id="consent-checkbox" name="consent" value="yes" required>
             <span>
-                I have read the information above and agree to take part
-                in this study.
+                I have read and understood the information above. I understand
+                what will be collected and that participation is voluntary,
+                and I agree to participate in this academic study.
             </span>
         </label>
 
         <button type="submit" class="primary consent-button">
-            I agree
+            I agree and continue
             <span aria-hidden="true">→</span>
         </button>
 
         <p class="consent-footnote">
-            Your participation is voluntary.
+            If you do not wish to participate, you may close this page.
         </p>
-
     </form>
 
 </div>
