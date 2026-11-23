@@ -7,7 +7,7 @@
 <div class="pre-page">
 
     <div class="pre-heading">
-        <span class="eyebrow">GETTING TO KNOW YOU</span>
+        <!--<span class="eyebrow">GETTING TO KNOW YOU</span>-->
         <h1>Let's start with you.</h1>
         <p>
             There's no right or wrong answer.
@@ -42,10 +42,6 @@
                 {% endfor %}
             </div>
 
-            <p id="hint" class="mut" aria-live="polite">
-                Select your current mood to see available listening goals.
-            </p>
-            
         </section>
 
         <!-- MUSIC GOAL SELECTION -->
@@ -64,7 +60,7 @@
         </section>
 
         <!-- BASELINE QUESTIONS -->
-        <section class="card pre-card baseline-card">
+        <section class="card pre-card baseline-card" id="baseline-card" hidden>
 
             <div class="question-heading">
                 <span class="question-step">03</span>

@@ -460,7 +460,7 @@ function renderFinalSelection() {
                                 aria-pressed="false"
                                 type="button"
                             >Song ${i + 1}</button>
-                            <small>${s.out ? 'Not my preference' : 'Select this song'}</small>
+                            <small>${s.liked ? 'You liked this song' : s.out ? 'Not my preference' : 'Choose this song'}</small>
                         </div>
                     `;
                 }).join('')}
