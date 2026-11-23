@@ -4,11 +4,20 @@ PRE_ITEMS = [
 ]
 
 POST_ITEMS = [
-    ("difficulty", "Choosing a song from this list was difficult."),
-    ("effort", "Choosing a song took a lot of mental effort."),
-    ("confidence", "I am confident that I chose the song I wanted."),
-    ("enjoy", "I enjoy the song I chose."),
-    ("familiar", "I already knew the song I chose."),
+    ('empathy_needs', 'The system considered what I wanted from my listening experience.'),
+    ('empathy_reflect', 'The recommendations reflected my expressed emotional needs.'),
+    ('align_experience', 'The recommended songs matched the listening experience I was looking for.'),
+    ('align_feeling', 'The recommendations were appropriate for how I wanted to feel.'),
+    ('appropriate_pref', 'The recommended songs suited my music preferences.'),
+    ('appropriate_goal', 'The recommended songs were relevant to my listening goal.'),
+    ('satisfied', 'Overall, I was satisfied with the recommendations.'),
+    ('use_again', 'I would use this music recommendation system again.'),
+    ('difficulty', 'Choosing a song from this list was difficult.'),
+    ('manageable', 'I found the song selection process manageable.'),
+    ('effort', 'Choosing a song took a lot of mental effort.'),
+    ('confidence', 'I am confident that I chose the song I wanted.'),
+    ('enjoy', 'I enjoy the song I chose.'),
+    ('familiar', 'I already knew the song I chose.'),
 ]
 
 # Shown under every song after it has been heard (1-5 scale).
