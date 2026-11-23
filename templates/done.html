@@ -1,5 +1,69 @@
 {% extends "base.html" %}
+
 {% block body %}
-<h1>Thank you</h1>
-<p>Your responses have been recorded. You can close this page.</p>
+
+<div class="consent-page">
+    <div class="consent-heading">
+        <span class="eyebrow">STUDY COMPLETE</span>
+        <h1>Thank you for participating.</h1>
+        <p class="consent-intro">
+            You've completed the Music Choice Study. Thank you for sharing
+            your listening experience with us.
+        </p>
+    </div>
+
+    <section class="card consent-card" aria-labelledby="debrief-title">
+        <div class="consent-section">
+            <span class="section-number">01</span>
+            <div>
+                <h2 id="debrief-title">What was this study about?</h2>
+                <p>
+                    We are exploring whether a music recommendation system
+                    that responds to users' feedback can make choosing a song
+                    feel easier and better match their mood and listening goals.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">02</span>
+            <div>
+                <h2>Why were there two versions of the system?</h2>
+                <p>
+                    Participants were assigned to one of two versions. The
+                    <strong>static version</strong> kept the same five song
+                    recommendations even after feedback. The
+                    <strong>adaptive version</strong> could update its
+                    recommendations based on feedback about the songs.
+                    Comparing the two helps us understand whether adapting
+                    to users' expressed needs affects the experience of
+                    choosing music.
+                </p>
+            </div>
+        </div>
+
+        <div class="consent-divider"></div>
+
+        <div class="consent-section">
+            <span class="section-number">03</span>
+            <div>
+                <h2>What happens next?</h2>
+                <p>
+                    We'll compare participants' responses and interaction
+                    patterns across the two versions. Your responses have
+                    been recorded for this academic study. You may now
+                    close this page.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <p class="mut" style="text-align: center;">
+        Thank you for helping us learn how music recommendations can better
+        support people's choices.
+    </p>
+</div>
+
 {% endblock %}
