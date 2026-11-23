@@ -444,15 +444,24 @@ function renderFinalSelection() {
                     const s = S(track.id);
 
                     return `
-                        <button
-                            class="final-song-option song-slot-${i + 1}"
-                            data-track="${track.id}"
-                            aria-pressed="false"
-                        >
-                            ${artworkMarkup(i)}
-                            <span>Song ${i + 1}</span>
-                            <small>${s.out ? 'Not my preference' : 'Select this song'}</small>
-                        </button>
+                        <div class="final-song-option song-slot-${i + 1}">
+                            <div class="final-artwork-wrap">
+                                ${artworkMarkup(i)}
+                                <button
+                                    class="preview-control"
+                                    data-preview="${i}"
+                                    aria-label="Play preview of Song ${i + 1}"
+                                    type="button"
+                                >▶ Preview</button>
+                            </div>
+                            <button
+                                class="final-song-choice"
+                                data-track="${track.id}"
+                                aria-pressed="false"
+                                type="button"
+                            >Song ${i + 1}</button>
+                            <small>${s.liked ? 'You liked this song' : s.out ? 'Not my preference' : 'Choose this song'}</small>
+                        </div>
                     `;
                 }).join('')}
             </div>
@@ -461,9 +470,6 @@ function renderFinalSelection() {
                 Choose My Favorite
             </button>
 
-            <button class="final-back" data-a="back">
-                Back to songs
-            </button>
         </section>
     `;
 
@@ -471,22 +477,78 @@ function renderFinalSelection() {
 
     let selectedTrackId = null;
     const chooseButton = box.querySelector('[data-a="choose"]');
+    let activePreview = null;
 
     box.querySelectorAll('[data-track]').forEach(function (button) {
         button.addEventListener('click', function () {
             selectedTrackId = button.dataset.track;
             box.querySelectorAll('[data-track]').forEach(function (option) {
                 const selected = option === button;
-                option.classList.toggle('selected', selected);
+                option.closest('.final-song-option').classList.toggle('selected', selected);
                 option.setAttribute('aria-pressed', String(selected));
             });
             chooseButton.disabled = false;
         });
     });
 
+    box.querySelectorAll('[data-preview]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const i = Number(button.dataset.preview);
+            const track = list[i];
+
+            if (activePreview && activePreview.button === button) {
+                if (activePreview.audio.paused) {
+                    activePreview.audio.play().then(function () {
+                        button.textContent = 'Ⅱ Pause preview';
+                        button.setAttribute('aria-label', `Pause preview of Song ${i + 1}`);
+                        ev('play', track.id, activePreview.audio.currentTime.toFixed(1));
+                    }).catch(function () {
+                        button.textContent = 'Preview unavailable';
+                    });
+                } else {
+                    activePreview.audio.pause();
+                    button.textContent = '▶ Preview';
+                    button.setAttribute('aria-label', `Play preview of Song ${i + 1}`);
+                    ev('pause', track.id, activePreview.audio.currentTime.toFixed(1));
+                }
+                return;
+            }
+
+            if (activePreview) {
+                activePreview.audio.pause();
+                activePreview.button.textContent = '▶ Preview';
+                activePreview.button.setAttribute('aria-label',
+                    `Play preview of Song ${activePreview.index + 1}`);
+                ev('pause', activePreview.track.id,
+                    activePreview.audio.currentTime.toFixed(1));
+            }
+
+            const audio = new Audio(track.audio_url);
+            audio.preload = 'none';
+            activePreview = { audio: audio, button: button, track: track, index: i };
+            audio.addEventListener('ended', function () {
+                button.textContent = '▶ Preview';
+                button.setAttribute('aria-label', `Play preview of Song ${i + 1}`);
+            });
+            audio.play().then(function () {
+                button.textContent = 'Ⅱ Pause preview';
+                button.setAttribute('aria-label', `Pause preview of Song ${i + 1}`);
+                ev('play', track.id, audio.currentTime.toFixed(1));
+            }).catch(function () {
+                button.textContent = 'Preview unavailable';
+            });
+        });
+    });
+
     chooseButton.addEventListener('click', function () {
         if (!selectedTrackId) return;
         chooseButton.disabled = true;
+
+        if (activePreview && !activePreview.audio.paused) {
+            activePreview.audio.pause();
+            ev('pause', activePreview.track.id,
+                activePreview.audio.currentTime.toFixed(1));
+        }
 
         post('/api/choose', { track_id: selectedTrackId })
             .then(function () {
@@ -497,11 +559,6 @@ function renderFinalSelection() {
                 alert('Unable to save your choice. Please try again.');
                 console.error(err);
             });
-    });
-
-    box.querySelector('[data-a="back"]').addEventListener('click', function () {
-        currentIndex = list.length - 1;
-        renderCurrentView();
     });
 
     renderProgress();

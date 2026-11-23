@@ -6,11 +6,10 @@
 <div class="songs-page">
 
     <div class="songs-heading">
-        <span class="eyebrow">YOUR LISTENING SPACE</span>
+       <!-- <span class="eyebrow">YOUR LISTENING SPACE</span>-->
         <h1>Find what feels right.</h1>
-        <p>
-            Explore each song and see how it makes you feel.
-            Listen for at least {{ data.min }} seconds and rate each one.
+        <p id="hint" class="mut" aria-live="polite">
+            Listen for at least {{ data.min }} seconds, rate the song, and choose a feedback button to continue.
         </p>
     </div>
 
@@ -30,9 +29,6 @@
             aria-label="Listening progress through five songs">
         </div>
 
-        <p id="hint" class="mut" aria-live="polite">
-            Listen to and rate every song to continue.
-        </p>
     </section>
 
     <div id="songs" class="song-list"></div>
