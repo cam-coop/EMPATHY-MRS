@@ -13,14 +13,15 @@ app = Flask(__name__)  # picks up templates/ and static/ automatically
 app.secret_key = os.environ.get("SECRET_KEY", "dev-change-me")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
 FORCE_COND = os.environ.get("FORCE_COND")  # "static" or "adaptive", for testing only
-DB, LIST_SIZE = "study.db", 5
+BASE = os.path.dirname(os.path.abspath(__file__))  # so paths work no matter where the server starts from
+DB, LIST_SIZE = os.path.join(BASE, "study.db"), 5
 MIN_LISTEN_SEC = 20  
 # How much each tag category counts when comparing songs. 
 # Mood tags count less because every song in a mood x goal cell already shares a few of them.
 TAG_WEIGHT = {"genre": 1.0, "instrument": 1.0, "mood/theme": 0.5}
 
 # song pool
-POOL = pd.read_csv("song_pool_final.csv")
+POOL = pd.read_csv(os.path.join(BASE, "song_pool_final.csv"))
 if "tags" not in POOL:
     POOL["tags"] = ""
 POOL["tags"] = POOL.tags.fillna("")
