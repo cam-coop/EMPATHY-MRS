@@ -474,6 +474,7 @@ function renderFinalSelection() {
     `;
 
     hint.textContent = 'All five songs have been explored. Make your final selection.';
+    ev('final_shown');
 
     let selectedTrackId = null;
     const chooseButton = box.querySelector('[data-a="choose"]');

@@ -212,7 +212,7 @@ def _ctx():
 @app.post("/api/event")
 def api_event():
     p, d = _ctx(), request.get_json(force=True)
-    allowed = {"play", "pause", "ended", "like", "unlike", "unskip", "rate_fit", "audio_error", "jamendo_click"}
+    allowed = {"play", "pause", "ended", "like", "unlike", "unskip", "rate_fit", "final_shown", "audio_error", "jamendo_click"}
     if d.get("type") not in allowed:
         abort(400)
     log(p["id"], d["type"], d.get("track_id"), str(d.get("detail", ""))[:50])
