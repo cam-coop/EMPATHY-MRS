@@ -1,0 +1,10 @@
+id,cond,mood,goal,created,current_list,chosen
+a9e9cefac2a3,static,happy,relax,1795587312.343146,"[""track_1015565"", ""track_1313460"", ""track_1123877"", ""track_1357125"", ""track_1334734""]",track_1313460
+56c96a15c731,adaptive,calm,relax,1795588664.449948,"[""track_1122006"", ""track_0908092"", ""track_0455025"", ""track_1035758"", ""track_1125482""]",track_1122006
+d72810ae0fd2,static,,,1795613673.8014152,,
+c946d52506d4,adaptive,sad,focus,1795614201.2039754,"[""track_0579312"", ""track_0925524"", ""track_1330444"", ""track_1314120"", ""track_0005640""]",
+9a5053c57c62,adaptive,calm,relax,1795687194.1841378,"[""track_1343442"", ""track_0098548"", ""track_1212596"", ""track_1035758"", ""track_1125482""]",track_1125482
+7f2889997631,static,calm,focus,1795706113.2355843,"[""track_0719853"", ""track_1340788"", ""track_1391267"", ""track_0903605"", ""track_0029869""]",track_0719853
+d703fe7d9af0,adaptive,calm,relax,1795749141.1717136,"[""track_1343442"", ""track_0098548"", ""track_1166103"", ""track_1035758"", ""track_1125482""]",track_1166103
+3dd6e654ece3,static,calm,relax,1795759611.319863,"[""track_1343442"", ""track_0708468"", ""track_1212596"", ""track_1035758"", ""track_1125482""]",track_1343442
+cff2a1adc7bd,adaptive,calm,relax,1795774952.9719818,"[""track_1343442"", ""track_0708468"", ""track_0719847"", ""track_1035758"", ""track_1125482""]",track_0708468
