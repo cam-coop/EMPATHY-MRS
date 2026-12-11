@@ -27,7 +27,7 @@ A small web application for a study that asks one question: **does a music list 
 
 We measure how hard the choice felt in terms of difficulty, effort, and confidence. As well as how well the songs matched what participants wanted considering the concepts of empathy, alignment, appropriateness, and satisfaction. Last, we measured how people used the page through the interaction logs of plays, skips, and time to choose.
 
-### How it works (in plain words)
+### How it works
 
 1. A participant says how they feel (**mood**) and what they want from the music (**goal**).
 2. The app shows **5 songs**. They listen to each one, rate it, and pick the one they would play.
