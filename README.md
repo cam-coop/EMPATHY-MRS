@@ -1,6 +1,6 @@
 # EMPATHY-MRS: Music choice study
 
-**Project title:** Evaluating an Empathic, Feedback-Driven Music Recommender on Perceived Decision Difficulty and Emotional Appropriateness
+**Project title:** Evaluating an Empathic, Feedback-Driven Music Recommender on Perceived Decision Difficulty 
 
 **Team members:** Anne Camille Samonte, Allysa Luise Nelfa Villamor, Christopher Vincent Camarao Soriano  *(EMPATHY course project, Group 2)*
 
