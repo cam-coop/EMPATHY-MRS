@@ -12,7 +12,7 @@
 2. [Submission contents](#submission-contents)
 3. [Tools and dependencies](#tools-and-dependencies)
 4. [Setup and execution](#setup-and-execution)
-5. [Screenshots](#screenshots)
+5. [Demos & Screenshots](#demos--screenshots)
 6. [Deployment](#deployment)
 7. [Data and analysis](#data)
 8. [The song pool](#the-song-pool)
@@ -55,7 +55,7 @@ requirements.txt     what to install (app only)
 README.md            this file
 results/             exported study data (3 CSV files) and analysis.py
 notebooks/           song_pool_preprocessing.ipynb: how the song pool was built
-screenshots/         screenshots of the app (both versions)
+DEMO/                demos and screenshots of the app (both versions)
 templates/           the pages (consent, pre, songs, post, done)
 static/              style.css (look), songs.js (player, timer, buttons), pre.js (mood and goal)
 ```
@@ -125,19 +125,21 @@ When you are done:
 
 Songs are labeled "Song 1" to "Song 5" so titles and artists don't influence the choice. An "Open it here" link under each song goes to its Jamendo page in case the audio doesn't load. That page shows the title, so clicks are logged as `jamendo_click`.
 
-## Screenshots
+## Demos & Screenshots
 
-Screenshots of both versions are in the `screenshots/` folder.
+Demos and screenshots are in the `DEMO/` folder.
 
-| Step | Image |
-|---|---|
-| Consent | ![Consent](screenshots/01-consent.png) |
-| Mood and goal selection | ![Mood and goal](screenshots/02-mood-goal.png) |
-| Song list | ![Song list](screenshots/03-song-list.png) |
-| Static: "Not for me" greys the song out | ![Static version](screenshots/04-static-not-for-me.png) |
-| Adaptive: song replaced, with a "changed" banner | ![Adaptive version](screenshots/05-adaptive-replacement.png) |
-| Final choice | ![Final choice](screenshots/06-final-choice.png) |
-| Post-questionnaire | ![Post-questionnaire](screenshots/07-post-questionnaire.png) |
+| Step | Media |
+| --- | --- |
+| Consent | ![Consent](DEMO/01-consent.png) |
+| Mood and goal selection | [Mood and goal demo](DEMO/02-mood-goal.mp4) |
+| Song list | ![Song list](DEMO/03-song-list.png) |
+| Static: "Not for me" greys the song out | [Static version demo](DEMO/04-static-not-for-me.mp4) |
+| Adaptive: song replaced, with a "changed" banner | [Adaptive version demo](DEMO/05-adaptive-replacement.mp4) |
+| Final choice | [Final choice demo](DEMO/06-final-choice.mp4) |
+| Post-questionnaire (Part 1) | ![Post-questionnaire Part 1](DEMO/07.1-post-questionaire.png) |
+| Post-questionnaire (Part 2) | ![Post-questionnaire Part 2](DEMO/07.2-post-questionaire.png) |
+| Done | ![Done](DEMO/08-done.png) |
 
 ## Deployment
 
@@ -232,10 +234,16 @@ With three participants per version, the smallest possible two-sided p-value is 
 - **Noisy labels:** moods, genres and instruments come from uploaders' tags in the MTG-Jamendo dataset.
 - **Self-reported measures:** the questionnaire is short, and internal consistency of the two-item constructs was not estimated.
 - **External services:** the audio depends on the Jamendo API, so links can expire or fail, and rerunning the notebook may give a slightly different pool. The free PythonAnywhere deployment expires on December 21, 2026.
-- **Screenshots** show test sessions only, not real participants.
+- **Demos and Screenshots** show test sessions only, not real participants.
 - No known incomplete features. Every part of the system described in the paper was implemented and used in the study.
 
 ## Generative AI use
+The team used Claude (Anthropic) as a supporting assistant during this project in accordance with the course Generative AI Policy. Claude was not used to generate core research ideas or as an author of any work. Specifically, we used Claude for:
+1. **Debugging and implementation support:** Troubleshooting the Flask/SQLite web application and refining the weighted cosine similarity logic on mood, genre, and instrument tags.
+2. **Deployment guidance:** Receiving technical guidance for Git workflows and deploying the application on PythonAnywhere.
+3. **Study planning support:** Brainstorming considerations around sample size and participant criteria, which the research team independently finalized and reviewed for ethical and methodological appropriateness.
+4. **Data analysis assistance:** Exploring candidate non-parametric and correlation approaches (medians, Mann–Whitney U tests, effect sizes, Holm adjustment, Spearman correlation) and chart formatting; all statistical computations, charts, anonymized data exports, and interpretations were executed, checked, and verified by the team.
+5. **Editing and consistency checks:** Improving grammar and clarity in the Introduction, clarifying statistical concepts, and cross-checking consistency across the paper, code, and data, with all edits and corrections reviewed and confirmed by the authors.
 
 
 ## Credits and license
